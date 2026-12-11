@@ -1,0 +1,42 @@
+name: Release assets
+
+# Builds the add-on with build.sh and attaches the two files to the v1 release.
+# Run it by hand from the Actions tab, or push a v* tag.
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build the add-on
+        run: |
+          set -euo pipefail
+          bash build.sh
+          VERSION="$(node -p "require('./manifest.json').version')"
+          cp "dist/regexp-download-organizer-$VERSION.zip" dist/regexp-download-organizer-firefox.zip
+          cp "dist/regexp-download-organizer-$VERSION.xpi" dist/regexp-download-organizer-firefox.xpi
+          ls -l dist/*.zip dist/*.xpi
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release upload v1 \
+            dist/regexp-download-organizer-firefox.zip \
+            dist/regexp-download-organizer-firefox.xpi \
+            --clobber
