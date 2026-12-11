@@ -26,9 +26,10 @@ jobs:
         run: |
           set -euo pipefail
           bash build.sh
-          VERSION="$(node -p "require('./manifest.json').version')"
-          cp "dist/regexp-download-organizer-$VERSION.zip" dist/regexp-download-organizer-firefox.zip
-          cp "dist/regexp-download-organizer-$VERSION.xpi" dist/regexp-download-organizer-firefox.xpi
+          ZIP="$(ls dist/regexp-download-organizer-*.zip | head -n 1)"
+          XPI="$(ls dist/regexp-download-organizer-*.xpi | head -n 1)"
+          cp "$ZIP" dist/regexp-download-organizer-firefox.zip
+          cp "$XPI" dist/regexp-download-organizer-firefox.xpi
           ls -l dist/*.zip dist/*.xpi
 
       - name: Attach to the release
