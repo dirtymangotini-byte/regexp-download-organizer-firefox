@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RegExp Download Organizer</title>
+<link rel="stylesheet" href="options.css" />
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead__text">
+    <h1>RegExp Download Organizer</h1>
+    <p class="masthead__lede">Rules run from top to bottom. The first rule that matches sets the folder for the file.</p>
+  </div>
+  <div class="masthead__actions">
+    <label class="switch" title="Hold link clicks that look like downloads, then save them where the rules say.">
+      <input type="checkbox" id="intercept-toggle" />
+      <span class="switch__track" aria-hidden="true"></span>
+      <span class="switch__label">Organize downloads</span>
+    </label>
+    <button type="button" class="btn btn--primary" id="add-rule">New rule</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="panel panel--rules" aria-labelledby="rules-heading">
+    <div class="panel__head">
+      <h2 id="rules-heading">Rules</h2>
+      <p class="count" id="rule-count">0 rules</p>
+    </div>
+    <p class="status" id="status-line">Checking state…</p>
+    <ol class="rule-list" id="rule-list"></ol>
+    <p class="empty" id="rules-empty" hidden>
+      No rules yet. Press <strong>New rule</strong> to add the first one.
+    </p>
+  </section>
+
+  <section class="panel panel--main" aria-labelledby="test-heading">
+    <div class="panel__head">
+      <h2 id="test-heading">Test a download</h2>
+      <p class="hint">Nothing is downloaded here. Fill in the fields and see which rule wins and where the file goes.</p>
+    </div>
+
+    <form class="test-form" id="test-form" autocomplete="off">
+      <label class="field field--wide">
+        <span class="field__label">Filename</span>
+        <input type="text" id="t-filename" spellcheck="false" value="invoice-2024-03.pdf" placeholder="invoice-2024-03.pdf" />
+      </label>
+      <label class="field field--wide">
+        <span class="field__label">File URL</span>
+        <input type="text" id="t-url" spellcheck="false" value="https://files.example.com/invoices/invoice-2024-03.pdf" placeholder="https://files.example.com/invoices/invoice-2024-03.pdf" />
+      </label>
+      <label class="field">
+        <span class="field__label">Referrer URL</span>
+        <input type="text" id="t-referrer" spellcheck="false" value="https://shop.example.com/orders/42" placeholder="https://shop.example.com/orders/42" />
+      </label>
+      <label class="field">
+        <span class="field__label">Tab URL</span>
+        <input type="text" id="t-taburl" spellcheck="false" value="https://shop.example.com/orders/42" placeholder="https://shop.example.com/orders/42" />
+      </label>
+    </form>
+
+    <div class="verdict" id="verdict" aria-live="polite"></div>
+
+    <details class="disclosure" id="traces-details">
+      <summary>Why each rule did or did not match</summary>
+      <div class="traces" id="traces"></div>
+    </details>
+
+    <details class="disclosure">
+      <summary>Regex tester</summary>
+      <div class="tester">
+        <label class="field">
+          <span class="field__label">Pattern</span>
+          <input type="text" id="r-pattern" spellcheck="false" placeholder="^https?://(?:www\.)?([^/]+)/invoice" />
+        </label>
+        <label class="field field--flags">
+          <span class="field__label">Flags</span>
+          <input type="text" id="r-flags" spellcheck="false" value="i" />
+        </label>
+        <label class="field field--wide">
+          <span class="field__label">Text to test</span>
+          <input type="text" id="r-sample" spellcheck="false" placeholder="https://shop.example.com/invoice/2024-03" />
+        </label>
+        <div class="tester__out" id="tester-out" aria-live="polite"></div>
+      </div>
+    </details>
+
+    <details class="disclosure">
+      <summary>How matching and paths work</summary>
+      <div class="help">
+        <p>Every field is a JavaScript regular expression. Empty fields are ignored; when you fill in more than one field, <strong>all</strong> of them must match.</p>
+        <p><strong>File type</strong> is the extension without the dot (<code>pdf</code>). <strong>Filename</strong> is the name Firefox proposes. <strong>Referrer URL</strong> is the page the download started from. <strong>Tab URL</strong> is the address of the tab.</p>
+        <p>Capture groups are numbered in field order: file type, filename, file URL, referrer URL, tab URL. In the target path you can use <code>$1</code> to <code>$9</code> for them, <code>$file</code> for the original filename, <code>$ext</code> for the extension, and <code>$&amp;</code> for the whole first match.</p>
+        <p>End the target with <code>/</code> to keep the original filename and only choose a folder, for example <code>Invoices/$1/</code>. Without the slash the target is the full new name, for example <code>Invoices/$1-2024.pdf</code>.</p>
+        <p>Paths always stay inside your Firefox Downloads folder. Firefox rejects absolute paths, <code>..</code>, names that start or end with a dot, and some characters. The preview shows what Firefox will accept if your path needs cleaning.</p>
+      </div>
+    </details>
+
+    <details class="disclosure">
+      <summary>Import, export and reset</summary>
+      <div class="io">
+        <p class="hint">Rules are JSON. Export a copy before you experiment, or to move rules to another profile.</p>
+        <div class="io__row">
+          <button type="button" class="btn" id="export-rules">Export rules</button>
+          <button type="button" class="btn" id="import-rules">Import rules</button>
+          <input type="file" id="import-file" accept="application/json,.json" hidden />
+          <button type="button" class="btn btn--quiet" id="reset-rules">Reset to defaults</button>
+        </div>
+        <p class="last-result" id="last-result">No download has been organized yet.</p>
+        <p class="hint" id="storage-note">Rules stay in this browser profile. There is no network traffic, no account and no telemetry.</p>
+      </div>
+    </details>
+  </section>
+</main>
+
+<dialog class="editor" id="editor" aria-labelledby="editor-title">
+  <form method="dialog" id="rule-form" autocomplete="off">
+    <h2 id="editor-title">New rule</h2>
+
+    <label class="field field--wide">
+      <span class="field__label">Rule name</span>
+      <input type="text" id="f-name" placeholder="Invoices from the shop" />
+    </label>
+
+    <fieldset class="match-set">
+      <legend>Match fields <span class="legend-note">Leave a field empty to ignore it.</span></legend>
+
+      <label class="field field--wide">
+        <span class="field__label">File type</span>
+        <input type="text" id="f-filetype" spellcheck="false" placeholder="^(pdf|epub)$" />
+        <span class="field__hint">The extension without the dot. <code>^(pdf|epub)$</code> matches PDF and EPUB.</span>
+      </label>
+
+      <label class="field field--wide">
+        <span class="field__label">Filename</span>
+        <input type="text" id="f-filename" spellcheck="false" placeholder="invoice-(\d+)\.pdf$" />
+        <span class="field__hint">The name Firefox would give the file. Good place to grab a number.</span>
+      </label>
+
+      <label class="field field--wide">
+        <span class="field__label">File URL</span>
+        <input type="text" id="f-url" spellcheck="false" placeholder="^https://cdn\.example\.com/" />
+        <span class="field__hint">The full address of the file.</span>
+      </label>
+
+      <label class="field field--wide">
+        <span class="field__label">Referrer URL</span>
+        <input type="text" id="f-referrer" spellcheck="false" placeholder="^https?://(?:www\.)?shop\.example\.com/" />
+        <span class="field__hint">The page that started the download.</span>
+      </label>
+
+      <label class="field field--wide">
+        <span class="field__label">Tab URL</span>
+        <input type="text" id="f-taburl" spellcheck="false" placeholder="^https://mail\.example\.com/" />
+        <span class="field__hint">The address of the tab.</span>
+      </label>
+
+      <label class="field field--flags">
+        <span class="field__label">Flags</span>
+        <input type="text" id="f-flags" spellcheck="false" value="i" />
+        <span class="field__hint"><code>i</code> ignores case.</span>
+      </label>
+    </fieldset>
+
+    <label class="field field--wide">
+      <span class="field__label">Target path</span>
+      <input type="text" id="f-target" spellcheck="false" placeholder="Invoices/$1/" />
+      <span class="field__hint">Relative to Downloads. End with <code>/</code> to keep the filename.</span>
+    </label>
+
+    <div class="tokens" id="target-tokens" role="group" aria-label="Insert a token">
+      <button type="button" class="token" data-token="$1">$1</button>
+      <button type="button" class="token" data-token="$2">$2</button>
+      <button type="button" class="token" data-token="$file">$file</button>
+      <button type="button" class="token" data-token="$ext">$ext</button>
+    </div>
+
+    <div class="editor__errors" id="editor-errors" role="alert"></div>
+
+    <div class="editor__foot">
+      <label class="check">
+        <input type="checkbox" id="f-enabled" checked />
+        <span>Rule is on</span>
+      </label>
+      <div class="editor__buttons">
+        <button type="button" class="btn btn--quiet" id="editor-cancel">Cancel</button>
+        <button type="submit" class="btn btn--primary" id="editor-save">Save rule</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<script src="../lib/rules.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

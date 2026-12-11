@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "RegExp Download Organizer",
+  "version": "0.5.2",
+  "description": "File downloads into folders with regular-expression rules. No network, no accounts, no tracking.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "regexp-download-organizer@addons.local",
+      "strict_min_version": "128.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  },
+  "icons": {
+    "48": "icons/icon-48.png",
+    "96": "icons/icon-96.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": ["downloads", "storage"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "scripts": ["lib/rules.js", "background.js"]
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content/intercept.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "action": {
+    "default_title": "RegExp Download Organizer",
+    "default_icon": {
+      "48": "icons/icon-48.png",
+      "96": "icons/icon-96.png"
+    }
+  },
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "regexp-download-organizer-firefox",
+  "version": "0.5.2",
+  "private": true,
+  "description": "Firefox port of RegExp Download Organizer. No dependencies; npm is only used for the test script.",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "icons": "node tools/make-icons.mjs",
+    "build": "bash build.sh"
+  }
+}
